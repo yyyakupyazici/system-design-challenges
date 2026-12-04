@@ -73,4 +73,5 @@ Yük testi (k6/Gatling), kapasite planı, kaos testleri, go-live kontrol listesi
 | Ders | Durum |
 |---|---|
 | 1.1 Partition, key, sıralama, consumer group | ✅ anlatıldı, lab: sıcak partition üretildi ([lab](../../labs/kafka-pg-lab/)) |
-| 1.2 Poll döngüsü ve rebalance fırtınası | ⏭️ sıradaki |
+| Lab platformu: trade/wallet/customer (2'şer pod), outbox + Debezium, Grafana + Loki | ✅ kuruldu ([platform](../../labs/kafka-pg-lab/#platform-trade--wallet--customer--grafana)) |
+| 1.2 Poll döngüsü ve rebalance fırtınası | ⏭️ sıradaki (platform üzerinde) |

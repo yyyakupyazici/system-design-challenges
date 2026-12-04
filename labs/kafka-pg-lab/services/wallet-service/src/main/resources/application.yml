@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: wallet-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:app}?currentSchema=wallet&ApplicationName=wallet-service
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:lab-sifresi}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}
+  flyway:
+    schemas: wallet
+    default-schema: wallet
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: wallet-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      max-poll-records: ${KAFKA_MAX_POLL_RECORDS:500}
+      properties:
+        max.poll.interval.ms: ${KAFKA_MAX_POLL_INTERVAL_MS:300000}
+    listener:
+      concurrency: ${LISTENER_CONCURRENCY:3}
+      observation-enabled: true
+
+lab:
+  consumer:
+    extra-delay-ms: ${CONSUMER_EXTRA_DELAY_MS:0}
+
+server:
+  port: 8080
+  shutdown: graceful
+
+grpc:
+  server:
+    port: 9090
+
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        spring.kafka.listener: true
+        http.server.requests: true

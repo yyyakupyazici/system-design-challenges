@@ -1,0 +1,88 @@
+# Debezium (Kafka Connect): trade.outbox ve wallet.outbox tablolarını WAL'dan okuyup Kafka'ya taşır.
+# Connector ayarı: ../connect/outbox-connector.json (k8s-lab.sh ConfigMap olarak yükler)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: connect-db
+  namespace: kafka-lab
+stringData:
+  db.properties: |
+    password=lab-sifresi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: connect
+  namespace: kafka-lab
+spec:
+  selector: { app: connect }
+  ports:
+    - { port: 8083 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: connect
+  namespace: kafka-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: connect }
+  template:
+    metadata:
+      labels: { app: connect }
+    spec:
+      containers:
+        - name: connect
+          image: debezium/connect:2.7.3.Final
+          env:
+            - { name: BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: GROUP_ID, value: connect-cluster }
+            - { name: CONFIG_STORAGE_TOPIC, value: connect-configs }
+            - { name: OFFSET_STORAGE_TOPIC, value: connect-offsets }
+            - { name: STATUS_STORAGE_TOPIC, value: connect-status }
+            - { name: CONFIG_STORAGE_REPLICATION_FACTOR, value: "3" }
+            - { name: OFFSET_STORAGE_REPLICATION_FACTOR, value: "3" }
+            - { name: STATUS_STORAGE_REPLICATION_FACTOR, value: "3" }
+            # Şifre connector JSON'una yazılmaz; dosyadan okunur (${file:...})
+            - { name: CONNECT_CONFIG_PROVIDERS, value: file }
+            - { name: CONNECT_CONFIG_PROVIDERS_FILE_CLASS, value: org.apache.kafka.common.config.provider.FileConfigProvider }
+            - { name: HEAP_OPTS, value: "-Xms256m -Xmx512m" }
+          ports:
+            - { containerPort: 8083 }
+          readinessProbe:
+            httpGet: { path: /connectors, port: 8083 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 200m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: secrets, mountPath: /kafka/secrets, readOnly: true }
+      volumes:
+        - name: secrets
+          secret: { secretName: connect-db }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: register-connector
+  namespace: kafka-lab
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: register
+          image: curlimages/curl:8.16.0
+          command: ["sh", "/scripts/register-connector.sh"]
+          env:
+            - { name: CONNECT_URL, value: "http://connect:8083" }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+            - { name: connector, mountPath: /outbox-connector.json, subPath: outbox-connector.json }
+      volumes:
+        - name: scripts
+          configMap: { name: lab-scripts }
+        - name: connector
+          configMap: { name: outbox-connector }

@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: trade-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:app}?currentSchema=trade&ApplicationName=trade-service
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:lab-sifresi}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}
+  flyway:
+    schemas: trade
+    default-schema: trade
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8080
+  shutdown: graceful
+
+grpc:
+  client:
+    customer:
+      address: ${CUSTOMER_GRPC:static://localhost:9090}
+      negotiation-type: plaintext
+    wallet:
+      address: ${WALLET_GRPC:static://localhost:9091}
+      negotiation-type: plaintext
+
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        grpc.client.processing.duration: true

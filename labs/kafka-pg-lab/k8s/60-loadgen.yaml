@@ -1,0 +1,49 @@
+# Yük üreteci: saniyede RATE trade. Durdurmak: kubectl -n kafka-lab scale deploy/loadgen --replicas=0
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: kafka-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: loadgen }
+  template:
+    metadata:
+      labels: { app: loadgen }
+    spec:
+      containers:
+        - name: loadgen
+          image: curlimages/curl:8.16.0
+          command: ["sh", "/scripts/loadgen.sh"]
+          env:
+            - { name: TARGET, value: "http://trade-service:8080" }
+            - { name: RATE, value: "20" }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+      volumes:
+        - name: scripts
+          configMap: { name: lab-scripts }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: create-topics
+  namespace: kafka-lab
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: topics
+          image: apache/kafka:4.1.0
+          command: ["sh", "/scripts/create-topics.sh"]
+          env:
+            - { name: BOOTSTRAP, value: "kafka:9092" }
+            - { name: RF, value: "3" }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+      volumes:
+        - name: scripts
+          configMap: { name: lab-scripts }

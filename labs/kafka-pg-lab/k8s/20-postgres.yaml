@@ -46,16 +46,21 @@ spec:
             - secretRef: { name: postgres }
           env:
             - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - { name: POSTGRES_DB, value: app }
           ports:
             - { containerPort: 5432 }
           readinessProbe:
-            exec: { command: ["pg_isready", "-U", "postgres"] }
+            exec: { command: ["pg_isready", "-U", "postgres", "-d", "app"] }
             periodSeconds: 5
           resources:
             requests: { cpu: 250m, memory: 512Mi }
             limits: { memory: 1Gi }
           volumeMounts:
             - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: init
+          configMap: { name: postgres-init }   # k8s-lab.sh oluşturur (observability/postgres-init.sql)
   volumeClaimTemplates:
     - metadata: { name: data }
       spec:

@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+// Servisler arası senkron sözleşmeler. trade-service, customer ve wallet'ı gRPC ile çağırır.
+package lab.platform;
+
+option java_multiple_files = true;
+option java_package = "lab.platform.grpc";
+
+service CustomerService {
+  rpc GetCustomer (GetCustomerRequest) returns (Customer);
+}
+
+message GetCustomerRequest {
+  int64 customer_id = 1;
+}
+
+message Customer {
+  int64 id = 1;
+  string name = 2;
+  string status = 3;   // ACTIVE | BLOCKED
+}
+
+service WalletService {
+  rpc GetBalance (GetBalanceRequest) returns (Balance);
+}
+
+message GetBalanceRequest {
+  int64 customer_id = 1;
+  string currency = 2;
+}
+
+message Balance {
+  int64 customer_id = 1;
+  string currency = 2;
+  string amount = 3;   // BigDecimal metin olarak: kayan nokta hatası olmasın
+}

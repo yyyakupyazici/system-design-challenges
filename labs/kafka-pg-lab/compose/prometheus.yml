@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  # Servislerin tüm replikalarını DNS ile bul (compose'da bir servis adı = birden çok IP)
+  - job_name: apps
+    metrics_path: /actuator/prometheus
+    dns_sd_configs:
+      - names: [customer-service, wallet-service, trade-service]
+        type: A
+        port: 8081
+  - job_name: kafka-exporter
+    static_configs: [{ targets: ["kafka-exporter:9308"] }]
+  - job_name: postgres-exporter
+    static_configs: [{ targets: ["postgres-exporter:9187"] }]
