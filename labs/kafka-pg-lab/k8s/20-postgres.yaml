@@ -1,0 +1,63 @@
+# Tek PostgreSQL (senin sistemindeki gibi: tüm servisler aynı DB, PgBouncer yok).
+# wal_level=logical → Debezium için; pg_stat_statements → Modül 2 için.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres
+  namespace: kafka-lab
+stringData:
+  POSTGRES_PASSWORD: lab-sifresi      # sadece lab
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: kafka-lab
+spec:
+  selector: { app: postgres }
+  ports:
+    - { port: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: kafka-lab
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          args:
+            - -c
+            - wal_level=logical
+            - -c
+            - max_connections=100
+            - -c
+            - shared_preload_libraries=pg_stat_statements
+          envFrom:
+            - secretRef: { name: postgres }
+          env:
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports:
+            - { containerPort: 5432 }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "postgres"] }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: 2Gi } }

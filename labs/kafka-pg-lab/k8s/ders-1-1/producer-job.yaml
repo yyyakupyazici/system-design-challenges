@@ -1,0 +1,42 @@
+# Topic'i oluşturur (12 partition, RF 3) ve 20.000 olay üretir:
+# %88,5'i tek key'e (SISTEM-KOMISYON-CUZDANI), kalanı 500 kullanıcı cüzdanına.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ders-1-1
+  namespace: kafka-lab
+data:
+  uret.sh: |
+    #!/bin/bash
+    set -e
+    K=/opt/kafka/bin; B=kafka:9092; T=digitalasset-wallet
+    $K/kafka-topics.sh --bootstrap-server $B --create --if-not-exists --topic $T --partitions 12 --replication-factor 3
+    awk -v n="${MESAJ_SAYISI:-20000}" 'BEGIN{ srand(); for(i=0;i<n;i++){
+        k = (rand()<0.885) ? "SISTEM-KOMISYON-CUZDANI" : "cuzdan-" int(1+rand()*500);
+        printf "%s|{\"olay\":\"BakiyeDegisti\",\"no\":%d}\n", k, i } }' \
+      | $K/kafka-console-producer.sh --bootstrap-server $B --topic $T --property parse.key=true --property key.separator='|'
+    echo "partition dağılımı:"
+    $K/kafka-get-offsets.sh --bootstrap-server $B --topic $T | sort -t: -k2 -n
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sicak-partition-uret
+  namespace: kafka-lab
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: producer
+          image: apache/kafka:4.1.0
+          command: ["bash", "/scripts/uret.sh"]
+          env:
+            - { name: KAFKA_HEAP_OPTS, value: "-Xmx256m" }
+            - { name: MESAJ_SAYISI, value: "20000" }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+      volumes:
+        - name: scripts
+          configMap: { name: ders-1-1 }

@@ -1,0 +1,35 @@
+# Senin kullandığın arayüze benzer Kafka UI: topic, partition, consumer group, lag.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-ui
+  namespace: kafka-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: kafka-ui }
+  template:
+    metadata:
+      labels: { app: kafka-ui }
+    spec:
+      containers:
+        - name: kafka-ui
+          image: kafbat/kafka-ui:v1.3.0
+          env:
+            - { name: KAFKA_CLUSTERS_0_NAME, value: "canli-lab" }
+            - { name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS, value: "kafka:9092" }
+          ports:
+            - { containerPort: 8080 }
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-ui
+  namespace: kafka-lab
+spec:
+  selector: { app: kafka-ui }
+  ports:
+    - { port: 8080 }

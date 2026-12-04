@@ -1,0 +1,29 @@
+# 4 consumer pod'u, aynı consumer group'ta (Kubernetes'te 4 replika = senin servisindeki pod'lar).
+# Her pod okuduğu mesajı partition numarasıyla loglar; işin nasıl dağıldığını loglardan sayarız.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bakiye-consumer
+  namespace: kafka-lab
+spec:
+  replicas: 4
+  selector:
+    matchLabels: { app: bakiye-consumer }
+  template:
+    metadata:
+      labels: { app: bakiye-consumer }
+    spec:
+      containers:
+        - name: consumer
+          image: apache/kafka:4.1.0
+          command: ["/opt/kafka/bin/kafka-console-consumer.sh"]
+          args:
+            - --bootstrap-server=kafka:9092
+            - --topic=digitalasset-wallet
+            - --group=bakiye-servisi
+            - --property=print.partition=true
+          env:
+            - { name: KAFKA_HEAP_OPTS, value: "-Xmx128m" }
+          resources:
+            requests: { cpu: 50m, memory: 192Mi }
+            limits: { memory: 256Mi }
