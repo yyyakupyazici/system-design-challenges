@@ -1,0 +1,24 @@
+%% Spring Boot web uygulamasında SIGTERM'den JVM'in durmasına kadar (Spring Boot 3.5 / Framework 6.2)
+sequenceDiagram
+    autonumber
+    participant K as Kubernetes
+    participant J as JVM
+    participant C as Spring context
+    participant W as Web sunucusu (Tomcat)
+    participant E as Spring executor'ları
+    participant B as Bean'ler
+
+    K->>K: preStop (ör. sleep 10)
+    K->>J: SIGTERM
+    J->>C: shutdown hook: close()
+    C->>C: readiness = REFUSING_TRAFFIC
+    C->>E: ContextClosedEvent (kapanış moduna geç)
+    Note over C,W: SmartLifecycle fazları, büyükten küçüğe, her biri ≤ timeout-per-shutdown-phase
+    C->>W: graceful shutdown (faz MAX-1024): yeni isteği reddet, devam edenleri bekle
+    C->>W: stop (faz MAX-2048)
+    C->>E: stop (faz MAX/2): çalışan görevlerin bitmesini bekle
+    C->>B: destroy: @PreDestroy → DisposableBean → destroy metodu (bağımlılığın tersi sırayla)
+    Note over B: HistoricalPriceTaskExecutor.destroy(): shutdown → ≤10 sn bekle → shutdownNow
+    C-->>J: hook bitti
+    J->>J: kalan bütün thread'ler kesilir (daemon olsun olmasın)
+    K-->>J: grace süresi dolduysa SIGKILL (hiçbir kapanış kodu çalışmaz)

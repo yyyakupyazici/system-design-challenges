@@ -15,6 +15,7 @@ Belirli bir teknolojiyi bütün kullanım senaryolarıyla, temelinden ele alan �
 |---|---|---|---|
 | Redis Architect Lab | 2026-11-06 | Redis'i mimar gözüyle: atomiklik (tek komut, Lua, MULTI, WATCH), 14 senaryo (cache, kilit + fencing, rate limit ×3, idempotency, flash sale stok, liderlik, gecikmeli kuyruk, Streams + DLQ, Pub/Sub, oturum, HLL/Bitmap/Geo, sıcak key, cluster), k8s'te 6 düğümlü Redis Cluster, gerçek failover ölçümü | [labs/redis-architect-lab](labs/redis-architect-lab/) |
 | Raft & etcd Lab | 2026-11-16 | Raft'ı ve PostgreSQL yüksek erişilebilirliğini canlı görmek: 3 düğümlü etcd (log replikasyonu, lider seçimi, term, çoğunluk kaybı), lease / compare-and-set / watch, 4 PostgreSQL + senkron replikasyon, Spring Boot ile mini-Patroni (fencing, promote, senkron standby yönetimi), İstanbul yanıyor (RPO 0), split-brain, `ANY 1` tuzağı, read-your-writes. 012'nin laboratuvarı | [labs/raft-etcd-lab](labs/raft-etcd-lab/) |
+| Spring Thread & Shutdown Lab | 2026-12-15 | Java thread'leri ve Spring Boot kapanışı, 41 testle: interrupt neyi uyandırır (sleep, park, lock, wait, synchronized, socket, NIO), bayrağı geri koymak, volatile, daemon, sağlam bir `ThreadPoolExecutor` (PriceTask, zaman aşımında interrupt, doyma, metrikler), HTTP istemcisinin interrupt'ı duyması, `@Async` + MDC, SIGTERM → readiness → lifecycle fazları → destroy sırası, Spring executor'larının kapanış modları, Kubernetes kapanış bütçesi | [labs/spring-thread-shutdown-lab](labs/spring-thread-shutdown-lab/) |
 
 ## Eğitim yolları
 

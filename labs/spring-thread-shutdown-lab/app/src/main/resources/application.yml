@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: spring-thread-shutdown-lab
+  threads:
+    virtual:
+      enabled: false              # true: Tomcat ve @Async virtual thread kullanır (bkz. docs/03)
+  lifecycle:
+    timeout-per-shutdown-phase: 20s   # her SmartLifecycle fazı için en fazla bekleme
+  task:
+    execution:
+      pool:
+        core-size: 8
+        queue-capacity: 500       # varsayılan sınırsız: max-size hiç devreye girmez
+      shutdown:
+        await-termination: true
+        await-termination-period: 15s
+    scheduling:
+      pool:
+        size: 2                   # varsayılan 1: yavaş bir iş diğerlerini bekletir
+      shutdown:
+        await-termination: true
+        await-termination-period: 15s
+
+server:
+  shutdown: graceful              # Boot 3.4+ varsayılan; açıkça yazıyoruz
+  tomcat:
+    threads:
+      max: 200
+
+historical-price:
+  executor:
+    pool-size: 8
+    queue-capacity: 500
+    call-timeout: 2s
+    shutdown-timeout: 10s
+
+price-service:
+  base-url: ""                    # boş: uygulamanın içindeki sahte servis
+  client-type: JDK                # JDK: interrupt isteği iptal eder; SIMPLE: klasik socket, interrupt'ı duymaz
+  connect-timeout: 1s
+  read-timeout: 3s
+
+fake-price-service:
+  slow-delay: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,threaddump
+  endpoint:
+    health:
+      probes:
+        enabled: true             # /actuator/health/liveness ve /readiness
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
