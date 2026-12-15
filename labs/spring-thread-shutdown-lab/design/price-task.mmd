@@ -1,0 +1,11 @@
+%% PriceTask: çağırana dönen CompletableFuture ile havuzun çalıştırdığı FutureTask'ı birbirine bağlar
+flowchart LR
+    caller["Çağıran (Tomcat thread'i)"] -->|supplyAsync| submit["submit()"]
+    submit -->|execute| queue[("ArrayBlockingQueue\n(sınırlı)")]
+    queue --> worker["historical-price-N\n(FutureTask.run)"]
+    worker -->|"complete / completeExceptionally"| result(["CompletableFuture result"])
+    result -->|"orTimeout / cancel → whenComplete"| cancel["task.cancel(true)"]
+    cancel -->|"kuyruktaysa: hiç çalışmaz\nçalışıyorsa: interrupt()"| worker
+    shutdown["destroy(): shutdownNow()"] -->|"başlamamış görevler: cancel"| done["FutureTask.done()"]
+    done -->|"CancellationException"| result
+    result --> caller

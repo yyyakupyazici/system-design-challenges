@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: thread-lab-app
+  namespace: thread-lab
+data:
+  SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 20s
+  HISTORICAL_PRICE_EXECUTOR_SHUTDOWN_TIMEOUT: 10s
+  PRICE_SERVICE_CLIENT_TYPE: JDK
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thread-lab-app
+  namespace: thread-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: thread-lab-app }
+  template:
+    metadata:
+      labels: { app: thread-lab-app }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /actuator/prometheus
+    spec:
+      # Bütçe (docs/03 §6): preStop 10 + web fazı ≤20 + destroy (applicationTaskExecutor ≤15,
+      # taskScheduler ≤15, historical-price ≤10+1) = en kötü 71 sn, üstüne pay
+      terminationGracePeriodSeconds: 75
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: app
+          image: paramix/spring-thread-shutdown-lab:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080 }]
+          envFrom:
+            - configMapRef: { name: thread-lab-app }
+          lifecycle:
+            preStop:
+              # SIGTERM'den önce bekle: Service endpoint'lerinden çıkarılma yük dengeleyicilere yayılsın
+              exec: { command: ["sh", "-c", "sleep 10"] }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 250m, memory: 384Mi }
+            limits: { memory: 768Mi }   # aşılırsa OOMKilled: SIGKILL, hiçbir kapanış kodu çalışmaz
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: thread-lab-app
+  namespace: thread-lab
+spec:
+  selector: { app: thread-lab-app }
+  ports: [{ port: 80, targetPort: 8080 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: thread-lab-app
+  namespace: thread-lab
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: thread-lab-app }
