@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    participant App as Uygulama
+    participant EM as EntityManager / Session
+    participant PC as Persistence context
+    participant H as Hibernate (SQM → SQL)
+    participant DB as Veritabanı
+
+    App->>EM: createQuery("select e from Employee e where ...")
+    EM->>H: parse + semantik analiz (plan cache'te yoksa)
+    Note over H: Hatalı entity / alan adı burada<br/>IllegalArgumentException olur
+    App->>EM: getResultList()
+    EM->>PC: Sorgunun tablolarına dokunan yazılmamış değişiklik var mı?
+    alt Var (FlushMode.AUTO)
+        PC->>DB: UPDATE / INSERT (auto flush)
+    end
+    EM->>H: Dialect'e göre SQL üret
+    H->>DB: PreparedStatement (parametreler "?" olarak)
+    DB-->>H: ResultSet
+    H->>PC: Her satır için: bu id zaten yönetiliyor mu?
+    alt Yönetiliyor
+        PC-->>App: Mevcut nesne (DB değeri üzerine YAZILMAZ)
+    else Yeni
+        PC-->>App: Yeni entity (snapshot alınır, dirty checking başlar)
+    end
+    Note over App,DB: Bulk UPDATE / DELETE bu akışın dışındadır:<br/>doğrudan DB'ye gider, persistence context'i güncellemez

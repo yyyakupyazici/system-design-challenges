@@ -1,0 +1,49 @@
+erDiagram
+    DEPARTMENT ||--o{ EMPLOYEE : "employees (mappedBy department)"
+    DEPARTMENT ||--o{ PROJECT : projects
+    EMPLOYEE |o--o{ EMPLOYEE : "manager / reports (self join)"
+    EMPLOYEE ||--o{ ASSIGNMENT : assignments
+    PROJECT ||--o{ ASSIGNMENT : assignments
+    EMPLOYEE ||--o{ EMPLOYEE_SKILLS : "@ElementCollection skills"
+    AUDIT_LOG }o..o| EMPLOYEE : "mapping YOK, actorEmail = email (entity join)"
+
+    DEPARTMENT {
+        long id PK
+        string dept_code UK
+        string dept_name
+        decimal budget
+        string city "@Embedded Address"
+    }
+    EMPLOYEE {
+        long id PK
+        string emp_type "SINGLE_TABLE: EMPLOYEE | CONTRACTOR"
+        string first_name
+        string email UK
+        decimal salary "contractor'da NULL"
+        date hire_date
+        string status "@Enumerated(STRING)"
+        string city "@Embedded Address"
+        long department_id FK "nullable"
+        long manager_id FK "nullable"
+        decimal hourly_rate "sadece Contractor"
+    }
+    PROJECT {
+        long id PK
+        string code UK
+        string status
+        long version "@Version"
+        long department_id FK
+    }
+    ASSIGNMENT {
+        long id PK
+        long employee_id FK
+        long project_id FK
+        string role
+        int hours
+    }
+    AUDIT_LOG {
+        long id PK
+        string actor_email
+        string action
+        timestamp created_at
+    }

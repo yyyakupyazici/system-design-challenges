@@ -1,0 +1,17 @@
+# Lab'ı gerçek PostgreSQL üzerinde çalıştırmak için:
+#   docker compose up -d
+#   cd app && mvn test -Dspring.profiles.active=postgres
+#   cd app && mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: jpqllab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d jpqllab"]
+      interval: 5s
+      retries: 10
