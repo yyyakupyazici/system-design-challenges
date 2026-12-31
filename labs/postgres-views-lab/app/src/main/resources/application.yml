@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: viewdemo
+  datasource:
+    url: jdbc:postgresql://localhost:5432/viewapp
+    username: postgres
+    password: postgres
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Şema Flyway ile yönetilir. View'ler Hibernate tarafından oluşturulmaz.
+      ddl-auto: none
+  flyway:
+    enabled: true
+
+app:
+  refresh:
+    # Materialized view'in otomatik yenilenme zamanı (her 5 dakikada bir)
+    cron: "0 */5 * * * *"
