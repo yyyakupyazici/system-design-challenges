@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: jpql-lab
+  datasource:
+    url: jdbc:h2:mem:jpqllab;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true          # http://localhost:8080/h2-console  (JDBC URL: jdbc:h2:mem:jpqllab)
+  jpa:
+    open-in-view: false      # lazy yüklemeyi view katmanına sızdırma: LazyInitializationException'ı gizler
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: true
+        highlight_sql: false
+        generate_statistics: true
+        # Her SQL'i yakalayıp testlerde ve playground'da göstermek için
+        session_factory:
+          statement_inspector: io.paramix.jpqllab.support.SqlCapture
+        query:
+          # Koleksiyon fetch + sayfalama bellek içinde yapılacaksa uyarmak yerine HATA ver
+          fail_on_pagination_over_collection_fetch: false
+          # IN (:ids) listelerini 2'nin kuvvetine tamamla: plan cache şişmesin
+          in_clause_parameter_padding: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
+logging:
+  level:
+    org.hibernate.SQL: debug                       # üretilen SQL
+    org.hibernate.orm.jdbc.bind: info              # trace yaparsan bağlanan parametre değerleri de görünür
+    org.hibernate.stat: info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://localhost:5432/jpqllab
+    username: lab
+    password: lab
